@@ -1,48 +1,20 @@
-
 import numpy as np
 import pandas as pd
 
 def hurst_exponent(prices, lags=None):
-    """
-    Estimate H using log-price increment scaling.
-    Returns H, R-squared, and scaling data.
-    """
-    prices = pd.Series(prices).dropna()
-    prices = prices[prices > 0]
-    x = np.log(prices.to_numpy())
+    x = np.log(np.asarray(prices, dtype=float))
+    lags = np.arange(2, 51) if lags is None else np.asarray(lags)
+    pairs = [(k, np.std(x[k:]-x[:-k], ddof=1)) for k in lags if 0 < k < len(x)-1]
+    pairs = [(k,s) for k,s in pairs if np.isfinite(s) and s > 0]
+    if len(pairs) < 3: return np.nan, np.nan
+    a,b = np.log(np.asarray(pairs).T)
+    h,c = np.polyfit(a,b,1)
+    total = np.sum((b-b.mean())**2)
+    return h, 1-np.sum((b-h*a-c)**2)/total if total > 0 else np.nan
 
-    if lags is None:
-        lags = np.arange(2, 51)
-
-    lags = np.asarray(lags, dtype=int)
-    lags = lags[(lags > 0) & (lags < len(x))]
-
-    fluctuations = []
-    valid_lags = []
-
-    for lag in lags:
-        differences = x[lag:] - x[:-lag]
-        sigma = np.std(differences, ddof=1)
-
-        if sigma > 0 and np.isfinite(sigma):
-            valid_lags.append(lag)
-            fluctuations.append(sigma)
-
-    if len(valid_lags) < 3:
-        raise ValueError("Insufficient data for estimation")
-
-    log_lags = np.log(valid_lags)
-    log_fluctuations = np.log(fluctuations)
-
-    slope, intercept = np.polyfit(
-        log_lags, log_fluctuations, 1
-    )
-
-    fitted = slope * log_lags + intercept
-    ss_res = np.sum((log_fluctuations - fitted)**2)
-    ss_tot = np.sum(
-        (log_fluctuations - log_fluctuations.mean())**2
-    )
-    r_squared = 1 - ss_res / ss_tot if ss_tot > 0 else np.nan
-
-    return slope, r_squared, valid_lags, fluctuations
+def rolling_hurst(prices, config):
+    result = {}
+    for w in config.windows:
+        lags = np.arange(2, min(51, (min(config.windows) if config.common_lags else w)//5+1))
+        result[w] = prices.rolling(w).apply(lambda x: hurst_exponent(x,lags)[0], raw=True)
+    return pd.DataFrame(result)

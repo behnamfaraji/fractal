@@ -24,5 +24,8 @@ data/
 *.joblib
 *.h5
 
+# Data folders
+output/
+
 # Mac system files
 .DS_Store
