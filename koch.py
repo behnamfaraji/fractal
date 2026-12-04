@@ -1,7 +1,9 @@
-
+#%% imports
 
 import numpy as np
 import matplotlib.pyplot as plt
+
+#%% koch curve function
 
 def koch_curve(p1, p2, depth):
     """
@@ -44,5 +46,6 @@ def plot_koch(depth=4):
     plt.axis("off")
     plt.title(f"Koch Curve (depth={depth})")
     plt.show()
-
+    
+#%% main
 plot_koch(depth=5)
