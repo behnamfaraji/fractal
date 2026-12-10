@@ -2,7 +2,8 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class Config:
-    tickers: tuple = ('AAPL', 'MSFT', 'NVDA')
+    tickers: tuple = ('AAPL', 'MSFT', 'GOOG', 'AMD', 'NVDA', 'TSLA', 'META', 'AMZN', 'NFLX',
+                      'SMH','HTEC','VOO')
     start: str = '2021-01-01'
     end: str = None  # exclusive, None = latest available
     persistence_windows: tuple = (60, 126, 252, 504)
